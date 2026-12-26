@@ -1,0 +1,3 @@
+# Plymouth only shows the graphical splash with these. Bazzite set them;
+# fedora-bootc (a server image) does not.
+kargs = ["rhgb", "quiet"]

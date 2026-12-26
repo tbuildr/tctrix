@@ -1,0 +1,178 @@
+#!/usr/bin/bash
+
+set -euxo pipefail
+
+# GPU vendor comes in as $1 from the Containerfile RUN line.
+# Fail loudly rather than silently building the wrong variant.
+GPU_VENDOR="${1:?GPU_VENDOR not passed - expected 'amd'}"
+
+case "${GPU_VENDOR}" in
+amd) ;;
+nvidia)
+  echo "ERROR: vertlike has no nvidia variant yet" >&2
+  exit 1
+  ;;
+*)
+  echo "ERROR: unknown GPU_VENDOR '${GPU_VENDOR}'" >&2
+  exit 1
+  ;;
+esac
+
+# fedora-bootc ships /opt as a symlink into /var/opt, same as Bazzite did.
+# Content installed there (Brave, Mullvad) is only copied into /var on a
+# machine whose /var is still empty, so on real deployments it silently goes
+# missing. Make /opt a real directory so it is part of the versioned image,
+# like /usr.
+if [ -L /opt ]; then
+  rm -f /opt
+fi
+mkdir -p /opt
+
+# --- Third party repos ---
+# RPM Fusion free: full ffmpeg and mesa-va-drivers-freeworld (Fedora's own
+# Mesa leaves out H.264/HEVC VA-API). RPM Fusion nonfree: steam.
+dnf5 install -y \
+  "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
+  "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
+curl -fsSLo /etc/yum.repos.d/brave-browser.repo \
+  https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
+curl -fsSLo /etc/yum.repos.d/mullvad.repo \
+  https://repository.mullvad.net/rpm/stable/mullvad.repo
+
+# fedora-bootc is a server image: iptables-services (firewalld does this job)
+# and an enabled sshd (disabled in 02-services.sh).
+if rpm -q iptables-services >/dev/null; then
+  dnf5 remove -y --no-autoremove iptables-services
+fi
+
+# Latest packages on top of the base snapshot. The kernel is excluded: a
+# second kernel under /usr/lib/modules breaks the initramfs step and
+# `bootc container lint`. The kernel moves with the fedora-bootc base image.
+dnf5 upgrade -y --refresh --exclude='kernel*'
+
+# Weak deps OFF, everything listed explicitly. fedora-bootc is a server base,
+# and niri's Recommends pull in gnome-keyring (D-Bus activated, would race
+# oo7 for org.freedesktop.secrets) plus mako/waybar/swaylock that Noctalia
+# replaces. If a Noctalia widget is missing a backend, add that package here.
+INSTALL_PKGS=(
+  # GPU, firmware, video
+  amd-gpu-firmware
+  amd-ucode-firmware
+  libva-utils
+  mesa-dri-drivers
+  mesa-vulkan-drivers
+  nvtop
+  radeontop
+  rocm-smi
+  rocminfo
+  vulkan-loader
+  vulkan-tools
+
+  # Audio
+  pipewire
+  pipewire-alsa
+  pipewire-pulseaudio
+  pipewire-utils
+  rtkit
+  wireplumber
+
+  # Session: niri + Noctalia, greetd/tuigreet, oo7 Secret Service
+  greetd
+  niri
+  noctalia
+  oo7-daemon
+  oo7-portal
+  pam_oo7
+  tuigreet
+  wl-clipboard
+  xdg-desktop-portal
+  xdg-desktop-portal-gnome
+  xdg-desktop-portal-gtk
+  xdg-user-dirs
+  xwayland-satellite
+
+  # Desktop plumbing Bazzite used to provide
+  bluez
+  distrobox
+  fastfetch
+  firewalld
+  flatpak
+  gvfs
+  just
+  NetworkManager-wifi
+  plymouth
+  plymouth-theme-spinner
+  power-profiles-daemon
+  systemd-resolved
+  toolbox
+  udisks2
+  upower
+
+  # Fonts
+  adwaita-mono-fonts
+  adwaita-sans-fonts
+  google-noto-color-emoji-fonts
+  google-noto-sans-fonts
+
+  # Gaming. steam is i686 and pulls its 32-bit libs as hard deps; the 32-bit
+  # Mesa drivers and MangoHud layer are listed because weak deps are off.
+  gamescope
+  mangohud
+  mangohud.i686
+  mesa-dri-drivers.i686
+  mesa-vulkan-drivers.i686
+  steam
+  steam-devices
+
+  # Carried over from vertos
+  alacritty
+  brave-origin
+  clamav
+  clamav-freshclam
+  fish
+  fuzzel
+  gh
+  kitty
+  libayatana-appindicator-gtk3
+  mullvad-vpn
+  nix
+  nix-daemon
+  nix-legacy
+  pam-u2f
+  pamu2fcfg
+  pcsc-lite
+  pcsc-tools
+  podman-compose
+  strace
+  thunar
+  yubikey-manager
+)
+
+dnf5 install -y --setopt=install_weak_deps=False "${INSTALL_PKGS[@]}"
+
+# Codecs from RPM Fusion. --allowerasing swaps out ffmpeg-free and
+# mesa-va-drivers, which conflict with these.
+dnf5 install -y --setopt=install_weak_deps=False --allowerasing \
+  ffmpeg \
+  mesa-va-drivers-freeworld
+rpm -q mesa-va-drivers-freeworld ffmpeg steam
+
+# Podman 6.2.0 cannot start --read-only containers with mounted secrets under
+# crun 1.31 (podman #30301, fixed in 6.2.1). Kept from vertos as a guard.
+podman_ver=$(rpm -q --qf '%{VERSION}' podman)
+if [ "$(printf '%s\n' 6.2.1 "${podman_ver}" | sort -V | head -n1)" != 6.2.1 ]; then
+  echo "ERROR: podman ${podman_ver} is older than 6.2.1 (read-only containers with secrets fail)" >&2
+  exit 1
+fi
+
+# Exactly one kernel, or 03-initramfs.sh and bootc lint will fail later and
+# less clearly.
+mapfile -t kdirs < <(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d)
+if [ "${#kdirs[@]}" -ne 1 ]; then
+  echo "ERROR: expected one kernel in /usr/lib/modules, found: ${kdirs[*]}" >&2
+  exit 1
+fi
+
+# Clean dnf5 cache — needed since we no longer use --mount=type=cache
+# (rootless buildah cache mounts currently broken on GH Actions runners)
+dnf5 clean all
