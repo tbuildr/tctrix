@@ -31,7 +31,16 @@ mkdir -p /opt
 # --- Third party repos ---
 # RPM Fusion free: full ffmpeg and mesa-va-drivers-freeworld (Fedora's own
 # Mesa leaves out H.264/HEVC VA-API). RPM Fusion nonfree: steam.
-dnf5 install -y \
+#
+# The release RPMs come from a URL, where dnf skips signature checks by
+# default. Take RPM Fusion's keys from Fedora's own signed package and make
+# dnf check the release RPMs against them.
+dnf5 install -y --setopt=install_weak_deps=False distribution-gpg-keys
+for repo in free nonfree; do
+  rpmkeys --import \
+    "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-${repo}-fedora-$(rpm -E %fedora)"
+done
+dnf5 install -y --setopt=localpkg_gpgcheck=1 \
   "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
   "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
 curl -fsSLo /etc/yum.repos.d/brave-browser.repo \
