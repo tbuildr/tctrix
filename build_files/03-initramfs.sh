@@ -25,11 +25,14 @@ test "$(plymouth-set-default-theme)" = spinner
 
 DRACUT_NO_XATTR=1 dracut --force --no-hostonly "${img}" "${kver}"
 
-# Verify what we meant to put in. Listing captured first: grep -q on a pipe
-# would SIGPIPE lsinitrd and trip pipefail.
-listing="$(lsinitrd "${img}")"
-grep -q 'amdgpu.ko' <<<"${listing}"
-grep -q 'plymouth/themes/spinner/watermark.png' <<<"${listing}"
-grep -q 'cryptsetup' <<<"${listing}"
+# Verify what we meant to put in. The listing goes to a file, not a variable:
+# `set -x` would trace the whole listing, and that huge line made gh cut the
+# rest of the CI log off.
+listing="$(mktemp)"
+lsinitrd "${img}" >"${listing}"
+grep -q 'amdgpu.ko' "${listing}"
+grep -q 'plymouth/themes/spinner/watermark.png' "${listing}"
+grep -q 'cryptsetup' "${listing}"
+rm -f "${listing}"
 vconsole="$(lsinitrd -f etc/vconsole.conf "${img}")"
 grep -qx 'KEYMAP=uk' <<<"${vconsole}"

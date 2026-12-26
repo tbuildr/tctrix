@@ -10,9 +10,17 @@ set -euxo pipefail
 install -d -m 0755 /etc/pki/containers /etc/containers/registries.d
 install -m 0644 /tmp/vertlike.pub /etc/pki/containers/vertlike.pub
 rm -f /tmp/vertlike.pub
+
+# Podman 6 (Fedora 45) ships the default policy in /usr/share/containers, not
+# /etc. The first file found wins outright (no merging), so start from the
+# vendor policy and write the full result to /etc.
+policy_src=/etc/containers/policy.json
+if [ ! -f "${policy_src}" ]; then
+  policy_src=/usr/share/containers/policy.json
+fi
 policy_tmp="$(mktemp)"
 jq '.transports //= {} | .transports.docker //= {} | .transports.docker["ghcr.io/tbuildr/vertlike"] = [{"type":"sigstoreSigned","keyPath":"/etc/pki/containers/vertlike.pub","signedIdentity":{"type":"matchRepository"}}]' \
-  /etc/containers/policy.json >"${policy_tmp}"
+  "${policy_src}" >"${policy_tmp}"
 
 jq empty "${policy_tmp}"
 install -m 0644 "${policy_tmp}" /etc/containers/policy.json
