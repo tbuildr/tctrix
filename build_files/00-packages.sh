@@ -106,6 +106,7 @@ INSTALL_PKGS=(
   fastfetch
   firewalld
   flatpak
+  glibc-langpack-en
   gvfs
   just
   NetworkManager-wifi
@@ -165,6 +166,10 @@ dnf5 install -y --setopt=install_weak_deps=False --allowerasing \
   ffmpeg \
   mesa-va-drivers-freeworld
 rpm -q mesa-va-drivers-freeworld ffmpeg steam
+
+# fedora-bootc only ships the C locales (glibc-minimal-langpack).
+locales="$(locale -a)"
+grep -qix 'en_GB.utf8' <<<"${locales}"
 
 # Podman 6.2.0 cannot start --read-only containers with mounted secrets under
 # crun 1.31 (podman #30301, fixed in 6.2.1). Kept from vertos as a guard.

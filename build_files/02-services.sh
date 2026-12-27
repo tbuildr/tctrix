@@ -15,6 +15,12 @@ systemctl enable bluetooth.service
 systemctl enable power-profiles-daemon.service
 systemctl enable systemd-resolved.service
 
+# With composefs, / is a read-only overlay that can't be remounted, so this
+# always fails when /etc/fstab has an entry for / (Anaconda writes one).
+# Bazzite masks it too. See Fedora atomic-desktops tracker #72.
+systemctl mask systemd-remount-fs.service
+test "$(readlink /etc/systemd/system/systemd-remount-fs.service)" = /dev/null
+
 # sshd comes enabled in fedora-bootc (server image). Nothing can reach it
 # through the vertlike zone anyway; don't run it at all.
 systemctl disable sshd.service
