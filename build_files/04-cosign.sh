@@ -19,10 +19,30 @@ if [ ! -f "${policy_src}" ]; then
   policy_src=/usr/share/containers/policy.json
 fi
 policy_tmp="$(mktemp)"
-jq '.transports //= {} | .transports.docker //= {} | .transports.docker["ghcr.io/tbuildr/tctrix"] = [{"type":"sigstoreSigned","keyPath":"/etc/pki/containers/tctrix.pub","signedIdentity":{"type":"matchRepository"}}]' \
-  "${policy_src}" >"${policy_tmp}"
 
-jq empty "${policy_tmp}"
+# bootc and rpm-ostree refuse signature-enforced updates while the policy's
+# global default accepts anything. So the default becomes reject, and the
+# transports podman, buildah and skopeo use are allowed by name instead.
+# The most specific entry wins: tctrix always needs a valid signature, and
+# other registries keep working as they do on stock Fedora.
+jq '
+  [{"type":"insecureAcceptAnything"}] as $accept
+  | .default = [{"type":"reject"}]
+  | .transports //= {}
+  | reduce ("docker", "docker-daemon", "docker-archive", "oci", "oci-archive",
+            "dir", "containers-storage", "tarball") as $t
+      (.; .transports[$t][""] //= $accept)
+  | .transports.docker["ghcr.io/tbuildr/tctrix"] = [{
+      "type": "sigstoreSigned",
+      "keyPath": "/etc/pki/containers/tctrix.pub",
+      "signedIdentity": {"type": "matchRepository"}
+    }]
+' "${policy_src}" >"${policy_tmp}"
+
+jq -e '
+  .default == [{"type":"reject"}]
+  and .transports.docker["ghcr.io/tbuildr/tctrix"][0].type == "sigstoreSigned"
+' "${policy_tmp}"
 install -m 0644 "${policy_tmp}" /etc/containers/policy.json
 rm -f "${policy_tmp}"
 printf '%s\n' \
