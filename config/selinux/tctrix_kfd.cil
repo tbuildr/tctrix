@@ -1,0 +1,4 @@
+; ROCm maps /dev/kfd into memory. container-selinux lets containers read and
+; write that device but not map it. Allow only that, instead of turning on
+; container_use_devices, which opens every device node passed to a container.
+(allow container_domain hsa_device_t (chr_file (map)))

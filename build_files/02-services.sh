@@ -22,7 +22,7 @@ systemctl mask systemd-remount-fs.service
 test "$(readlink /etc/systemd/system/systemd-remount-fs.service)" = /dev/null
 
 # sshd comes enabled in fedora-bootc (server image). Nothing can reach it
-# through the vertlike zone anyway; don't run it at all.
+# through the tctrix zone anyway; don't run it at all.
 systemctl disable sshd.service
 # (a bare `! cmd` never trips set -e, hence the if)
 if systemctl is-enabled --quiet sshd.service; then
@@ -48,15 +48,15 @@ test "$(readlink /etc/systemd/user/gcr-ssh-agent.socket)" = /dev/null
 # ClamAV signatures for clamscan-host (Home Manager). clamav-filesystem creates
 # clamupdate via sysusers.d, but ships /var/lib/clamav only as image /var
 # content, which existing deployments never receive: create it at boot.
-printf 'd /var/lib/clamav 0755 clamupdate clamupdate -\n' >/usr/lib/tmpfiles.d/clamav-vertlike.conf
+printf 'd /var/lib/clamav 0755 clamupdate clamupdate -\n' >/usr/lib/tmpfiles.d/clamav-tctrix.conf
 systemctl enable clamav-freshclam.service
 
-# --- firewall: vertlike zone as default; fail the build if it isn't ---
+# --- firewall: tctrix zone as default; fail the build if it isn't ---
 systemctl enable firewalld.service
 grep -q '^DefaultZone=' /etc/firewalld/firewalld.conf
-sed -i 's/^DefaultZone=.*/DefaultZone=vertlike/' /etc/firewalld/firewalld.conf
+sed -i 's/^DefaultZone=.*/DefaultZone=tctrix/' /etc/firewalld/firewalld.conf
 firewall-offline-cmd --check-config
-test "$(firewall-offline-cmd --get-default-zone)" = vertlike
-test "$(firewall-offline-cmd --zone=vertlike --list-services)" = dhcpv6-client
-test -z "$(firewall-offline-cmd --zone=vertlike --list-ports)"
+test "$(firewall-offline-cmd --get-default-zone)" = tctrix
+test "$(firewall-offline-cmd --zone=tctrix --list-services)" = dhcpv6-client
+test -z "$(firewall-offline-cmd --zone=tctrix --list-ports)"
 grep -qx 'LLMNR=no' /usr/lib/systemd/resolved.conf.d/50-no-llmnr.conf

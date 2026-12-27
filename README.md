@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/vertlike.png" alt="vertlike logo" width="350">
+  <img src="assets/tctrix.png" alt="tctrix logo" width="350">
 </p>
 
-# vertlike
+# tctrix
 
-vertlike is [vertos](https://github.com/tbuildr/vertos) rebuilt on plain
+tctrix is [vertos](https://github.com/tbuildr/vertos) rebuilt on plain
 **Fedora bootc** (`quay.io/fedora/fedora-bootc:latest`) instead of Bazzite.
 
 Same desktop: **Niri** + **Noctalia**, `greetd`/`tuigreet` login, Nix for
@@ -25,7 +25,7 @@ Built with the
 
 ## What changed from vertos
 
-| Area | vertos (Bazzite) | vertlike (Fedora bootc) |
+| Area | vertos (Bazzite) | tctrix (Fedora bootc) |
 | --- | --- | --- |
 | Base | `ghcr.io/ublue-os/bazzite-gnome:stable` | `quay.io/fedora/fedora-bootc:latest` |
 | Kernel / Mesa | Bazzite OGC kernel, Bazzite Mesa | Fedora kernel and Mesa (RDNA4 is upstream) |
@@ -39,23 +39,23 @@ Built with the
 Not carried over from Bazzite: the OGC kernel patches (mostly handheld
 support), HDMI 2.1 output, `ujust`, umu-launcher, Bazzite's patched gamescope.
 
-## Rebasing to vertlike
+## Rebasing to tctrix
 
 **Check first:** note your current image (`rpm-ostree status`) so you have
 something to return to.
 
-**Bootstrap trust** (first time only — vertlike's Cosign key isn't trusted
+**Bootstrap trust** (first time only — tctrix's Cosign key isn't trusted
 yet):
 
 ```bash
-sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/tbuildr/vertlike:amd-latest
+sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/tbuildr/tctrix:amd-latest
 systemctl reboot
 ```
 
-**Switch to the signed origin** (after booting into vertlike):
+**Switch to the signed origin** (after booting into tctrix):
 
 ```bash
-sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/tbuildr/vertlike:amd-latest
+sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/tbuildr/tctrix:amd-latest
 systemctl reboot
 ```
 
@@ -78,7 +78,7 @@ sign**.
 
 ```bash
 sudo ostree admin config-diff                 # M = locally modified, won't get image updates
-firewall-cmd --get-default-zone               # should be vertlike
+firewall-cmd --get-default-zone               # should be tctrix
 rpm-ostree kargs                              # rhgb quiet present, no Bazzite leftovers you don't want
 systemctl get-default                         # graphical.target
 vainfo 2>&1 | grep -E 'H264|HEVC'             # hardware decode/encode from the freeworld driver
@@ -87,7 +87,7 @@ vainfo 2>&1 | grep -E 'H264|HEVC'             # hardware decode/encode from the 
 `/etc` is a three-way merge per file: a file that differs from the old image's
 default in content, mode, owner or SELinux label is kept as yours. See the
 vertos README for the `firewalld.conf` 0600 trap — the same applies here, with
-the zone renamed `vertlike`:
+the zone renamed `tctrix`:
 
 ```bash
 sudo cp /usr/etc/firewalld/firewalld.conf /etc/firewalld/firewalld.conf
@@ -106,8 +106,7 @@ Rollback: `sudo bootc rollback`.
 
 ## Steam
 
-Steam is the RPM Fusion nonfree package, as on vertos, so an existing library
-in `~/.local/share/Steam` carries straight over. Host `gamescope` and
+Steam is the RPM Fusion nonfree package, so an existing library in `~/.local/share/Steam` carries straight over. Host `gamescope` and
 `mangohud` (64- and 32-bit) are in the image; launch options are unchanged.
 
 Standalone gamescope session from a TTY (Steam fully shut down first):
@@ -122,14 +121,20 @@ gamescope -e -- steam -gamepadui
 (spinner + watermark), `amdgpu` for early KMS, and `KEYMAP=uk` so the LUKS
 passphrase prompt uses the UK layout. The build fails if any of those are
 missing from the result. Kernel arguments (`rhgb quiet`) come from
-`/usr/lib/bootc/kargs.d/10-vertlike-splash.toml`.
+`/usr/lib/bootc/kargs.d/10-tctrix-splash.toml`.
 
 ## Firewall and LAN hardening
 
-Default zone `vertlike` allows inbound DHCPv6 replies only; LLMNR and mDNS are
+Default zone `tctrix` allows inbound DHCPv6 replies only; LLMNR and mDNS are
 off in systemd-resolved. Anything LAN-inbound (Steam Remote Play, etc.) needs
 opening locally. The build fails if the zone isn't the default or has anything
 else open.
+
+## GPU containers (ROCm)
+
+SELinux lets containers read and write `/dev/kfd` but not map it, which ROCm
+needs. `config/selinux/tctrix_kfd.cil` allows just that, so there is no need
+for the much broader `container_use_devices` boolean.
 
 ## Secret Service (oo7)
 
@@ -148,7 +153,7 @@ The image is signed with this repo's own Cosign key (not vertos's). Generate it
 once, before the first push:
 
 ```bash
-cd ~/Projects/vertlike
+cd ~/Projects/tctrix
 cosign generate-key-pair                          # writes cosign.key (gitignored) and cosign.pub
 gh secret set SIGNING_SECRET < cosign.key
 ```
@@ -158,9 +163,9 @@ Commit `cosign.pub`; keep `cosign.key` out of the repo.
 ## Building locally
 
 ```bash
-cd ~/Projects/vertlike
-just build vertlike latest amd
-just rechunk vertlike latest
+cd ~/Projects/tctrix
+just build tctrix latest amd
+just rechunk tctrix latest
 ```
 
 ## Credits

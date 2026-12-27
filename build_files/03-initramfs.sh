@@ -2,7 +2,7 @@
 
 set -euxo pipefail
 
-# Rebuild the image-owned initramfs with Plymouth (spinner + vertlike
+# Rebuild the image-owned initramfs with Plymouth (spinner + tctrix
 # watermark), amdgpu early KMS and the UK keymap baked in.
 #
 # On vertos this needed a client-side `rpm-ostree initramfs --enable` after

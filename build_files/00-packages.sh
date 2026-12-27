@@ -9,7 +9,7 @@ GPU_VENDOR="${1:?GPU_VENDOR not passed - expected 'amd'}"
 case "${GPU_VENDOR}" in
 amd) ;;
 nvidia)
-  echo "ERROR: vertlike has no nvidia variant yet" >&2
+  echo "ERROR: tctrix has no nvidia variant yet" >&2
   exit 1
   ;;
 *)
@@ -68,8 +68,8 @@ INSTALL_PKGS=(
   amd-gpu-firmware
   amd-ucode-firmware
   libva-utils
-  mesa-dri-drivers
-  mesa-vulkan-drivers
+  mesa-dri-drivers.x86_64
+  mesa-vulkan-drivers.x86_64
   nvtop
   radeontop
   rocm-smi
@@ -126,8 +126,10 @@ INSTALL_PKGS=(
 
   # Gaming. steam is i686 and pulls its 32-bit libs as hard deps; the 32-bit
   # Mesa drivers and MangoHud layer are listed because weak deps are off.
+  # Name the arch on both: with a plain name next to its .i686 twin, only the
+  # 32-bit mesa-vulkan-drivers ended up in the image, and no game could start.
   gamescope
-  mangohud
+  mangohud.x86_64
   mangohud.i686
   mesa-dri-drivers.i686
   mesa-vulkan-drivers.i686
@@ -164,8 +166,13 @@ dnf5 install -y --setopt=install_weak_deps=False "${INSTALL_PKGS[@]}"
 # mesa-va-drivers, which conflict with these.
 dnf5 install -y --setopt=install_weak_deps=False --allowerasing \
   ffmpeg \
-  mesa-va-drivers-freeworld
-rpm -q mesa-va-drivers-freeworld ffmpeg steam
+  mesa-va-drivers-freeworld \
+  mesa-vulkan-drivers.x86_64
+rpm -q mesa-va-drivers-freeworld ffmpeg steam \
+  mesa-dri-drivers.{x86_64,i686} \
+  mesa-vulkan-drivers.{x86_64,i686} \
+  mangohud.{x86_64,i686}
+test -e /usr/lib64/libvulkan_radeon.so
 
 # fedora-bootc only ships the C locales (glibc-minimal-langpack).
 locales="$(locale -a)"

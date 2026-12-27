@@ -1,4 +1,4 @@
-# vertlike — vertos rebuilt on plain Fedora bootc instead of Bazzite.
+# tctrix — vertos rebuilt on plain Fedora bootc instead of Bazzite.
 #
 # AMD only for now. GPU_VENDOR is kept as a build arg so an nvidia variant can
 # be added later without restructuring; 00-packages.sh rejects anything but amd.
@@ -17,19 +17,19 @@ FROM ${BASE_IMAGE}:${BASE_TAG}
 ARG GPU_VENDOR=amd
 
 # Copy repo files to /tmp
-COPY build_files/ /tmp/vertlike-build_files/
-COPY config/ /tmp/vertlike-config/
-COPY assets/ /tmp/vertlike-assets/
-COPY --chmod=0644 ./cosign.pub /tmp/vertlike.pub
+COPY build_files/ /tmp/tctrix-build_files/
+COPY config/ /tmp/tctrix-config/
+COPY assets/ /tmp/tctrix-assets/
+COPY --chmod=0644 ./cosign.pub /tmp/tctrix.pub
 
-RUN /tmp/vertlike-build_files/00-packages.sh "${GPU_VENDOR}"
+RUN /tmp/tctrix-build_files/00-packages.sh "${GPU_VENDOR}"
 
-RUN /tmp/vertlike-build_files/01-config-files.sh
+RUN /tmp/tctrix-build_files/01-config-files.sh
 
-RUN /tmp/vertlike-build_files/02-services.sh
+RUN /tmp/tctrix-build_files/02-services.sh
 
-RUN /tmp/vertlike-build_files/03-initramfs.sh
+RUN /tmp/tctrix-build_files/03-initramfs.sh
 
-RUN /tmp/vertlike-build_files/04-cosign.sh
+RUN /tmp/tctrix-build_files/04-cosign.sh
 
 RUN bootc container lint
