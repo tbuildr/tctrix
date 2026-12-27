@@ -194,6 +194,25 @@ if [ "${#kdirs[@]}" -ne 1 ]; then
   exit 1
 fi
 
+# Game controllers: xpad (Xbox-style pads, including the Flydigi Vader) is in
+# kernel-modules-extra, which fedora-bootc leaves out. It must match the image's
+# kernel exactly. The updates repo only keeps the newest kernel, so fall back to
+# Fedora's archive repo when the base image is a little behind.
+kver="$(basename "${kdirs[0]}")"
+extra="kernel-modules-extra-${kver}"
+if ! dnf5 install -y --setopt=install_weak_deps=False "${extra}"; then
+  dnf5 install -y --setopt=install_weak_deps=False fedora-repos-archive
+  dnf5 install -y --setopt=install_weak_deps=False "${extra}"
+  dnf5 remove -y --no-autoremove fedora-repos-archive
+fi
+rpm -q "${extra}"
+# The package's scriptlet may write an initramfs here; 03-initramfs.sh builds ours.
+rm -f "/boot/initramfs-${kver}.img"
+depmod -a "${kver}"
+# The Vader's puck shows up as this Xbox 360 pad. It must resolve to xpad.
+pad_driver="$(modprobe -S "${kver}" -R 'usb:v045Ep028Ed0104dcFFdscFFdpFFicFFisc5Dip01in00')"
+grep -qx 'xpad' <<<"${pad_driver}"
+
 # Clean dnf5 cache — needed since we no longer use --mount=type=cache
 # (rootless buildah cache mounts currently broken on GH Actions runners)
 dnf5 clean all
