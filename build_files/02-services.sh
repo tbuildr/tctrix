@@ -15,6 +15,18 @@ systemctl enable bluetooth.service
 systemctl enable power-profiles-daemon.service
 systemctl enable systemd-resolved.service
 
+# Daily Flatpak updates. The OS itself is only updated by hand (bootc upgrade).
+systemctl enable flatpak-update-system.timer
+test "$(systemctl is-enabled flatpak-update-system.timer)" = enabled
+systemctl --global enable flatpak-update-user.timer
+test "$(systemctl --global is-enabled flatpak-update-user.timer)" = enabled
+
+# SELinux denials go to /var/log/audit, where ausearch looks. Create the folder
+# at boot: image /var content never reaches existing deployments.
+printf 'd /var/log/audit 0700 root root -\n' >/usr/lib/tmpfiles.d/audit-tctrix.conf
+systemctl enable auditd.service
+test "$(systemctl is-enabled auditd.service)" = enabled
+
 # With composefs, / is a read-only overlay that can't be remounted, so this
 # always fails when /etc/fstab has an entry for / (Anaconda writes one).
 # Bazzite masks it too. See Fedora atomic-desktops tracker #72.

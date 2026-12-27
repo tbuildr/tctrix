@@ -54,6 +54,19 @@ curl -fsSLo /etc/flatpak/remotes.d/flathub.flatpakrepo \
   https://dl.flathub.org/repo/flathub.flatpakrepo
 grep -q '^\[Flatpak Repo\]' /etc/flatpak/remotes.d/flathub.flatpakrepo
 
+# Daily Flatpak updates (Bazzite's uupd did this), for system and per-user apps
+for ext in service timer; do
+  install -D -m 0644 "/tmp/tctrix-config/systemd/flatpak-update-system.${ext}" \
+    "/usr/lib/systemd/system/flatpak-update-system.${ext}"
+  install -D -m 0644 "/tmp/tctrix-config/systemd/user/flatpak-update-user.${ext}" \
+    "/usr/lib/systemd/user/flatpak-update-user.${ext}"
+done
+
+# Swap in compressed RAM (fedora-bootc has no swap at all) and inotify limits
+install -D -m 0644 /tmp/tctrix-config/zram/zram-generator.conf /usr/lib/systemd/zram-generator.conf
+install -D -m 0644 /tmp/tctrix-config/sysctl/80-tctrix.conf /usr/lib/sysctl.d/80-tctrix.conf
+test -x /usr/lib/systemd/system-generators/zram-generator
+
 # Firewall zone + LLMNR/mDNS off — in /usr/lib so /etc stays free for local overrides
 install -D -m 0644 /tmp/tctrix-config/firewalld/tctrix.xml /usr/lib/firewalld/zones/tctrix.xml
 install -D -m 0644 /tmp/tctrix-config/resolved/50-no-llmnr.conf \

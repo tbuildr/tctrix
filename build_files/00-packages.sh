@@ -101,6 +101,7 @@ INSTALL_PKGS=(
   xwayland-satellite
 
   # Desktop plumbing Bazzite used to provide
+  audit
   bluez
   distrobox
   fastfetch
@@ -117,6 +118,7 @@ INSTALL_PKGS=(
   toolbox
   udisks2
   upower
+  zram-generator
 
   # Fonts
   adwaita-mono-fonts

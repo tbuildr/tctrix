@@ -104,6 +104,10 @@ systemctl reboot
 
 Rollback: `sudo bootc rollback`.
 
+Flatpaks update themselves once a day, system and per-user, through
+`flatpak-update-system.timer` and `flatpak-update-user.timer`. The OS is never
+updated automatically.
+
 ## Steam
 
 Steam is the RPM Fusion nonfree package, so an existing library in `~/.local/share/Steam` carries straight over. Host `gamescope` and

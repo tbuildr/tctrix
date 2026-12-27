@@ -1,0 +1,14 @@
+[Unit]
+Description=Update user Flatpaks
+ConditionPathExists=%h/.local/share/flatpak/repo
+# Retry if the network or VPN isn't up yet, at most 3 tries an hour.
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak update --user -y --noninteractive
+Restart=on-failure
+RestartSec=5min
+Nice=19
+IOSchedulingClass=idle
