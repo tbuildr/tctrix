@@ -9,6 +9,7 @@ tctrix is [vertos](https://github.com/tbuildr/vertos) rebuilt on plain
 
 Same desktop: **Niri** + **Noctalia**, `greetd`/`tuigreet` login, Nix for
 [Home Manager](https://github.com/tbuildr/nixhm), Brave Origin, Mullvad,
+[Luciole](#file-manager-luciole) as file manager and file picker,
 YubiKey tooling, Steam, a deny-by-default firewall and oo7 Secret Service. Nothing to
 strip out: the base is a server image, and everything on top is listed
 explicitly in `build_files/00-packages.sh` (weak dependencies off).
@@ -140,6 +141,35 @@ SELinux lets containers read and write `/dev/kfd` but not map it, which ROCm
 needs. `config/selinux/tctrix_kfd.cil` allows just that, so there is no need
 for the much broader `container_use_devices` boolean.
 
+## File manager (Luciole)
+
+[Luciole](https://github.com/noctalia-dev/pollen/tree/main/luciole) is the file manager, the Open
+and Save window for other apps, and what opens for "Show in folder". It replaced
+Thunar.
+
+Fedora doesn't package it, so it comes from [Terra](https://terra.fyralabs.com/).
+`config/dnf/terra.repo` keeps that narrow:
+
+- Terra can supply `luciole` and nothing else. Its dependencies come from Fedora
+  and RPM Fusion.
+- The repo is off unless a command asks for it with `--enablerepo=terra`.
+- Packages are checked against Terra's key from Fedora's signed
+  `distribution-gpg-keys` package.
+
+The build fails if Luciole, its file picker or its "Show in folder" service is
+missing. It also fails if Terra has no Luciole for a new Fedora release yet. Nothing
+is published then, so the installed image carries on as it is.
+
+Choose it as the file picker per user
+([nixhm](https://github.com/tbuildr/nixhm) already does this), keeping any lines
+already under `[preferred]`:
+
+```ini
+# ~/.config/xdg-desktop-portal/niri-portals.conf
+[preferred]
+org.freedesktop.impl.portal.FileChooser=luciole;gtk;
+```
+
 ## Secret Service (oo7)
 
 Same as vertos: `oo7-daemon.service` is enabled globally, and `pam_oo7` in
@@ -177,4 +207,5 @@ just rechunk tctrix latest
 [Universal Blue](https://universal-blue.org/) image-template,
 [Fedora bootc](https://docs.fedoraproject.org/en-US/bootc/),
 [Niri](https://github.com/YaLTeR/niri),
-[Noctalia](https://github.com/noctalia-dev).
+[Noctalia and Luciole](https://github.com/noctalia-dev),
+[Terra](https://terra.fyralabs.com/).
