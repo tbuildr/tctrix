@@ -1,0 +1,11 @@
+# Terra (Fyra Labs), for Luciole only. includepkgs stops it supplying or replacing
+# anything else, and it's off unless a command asks for it with --enablerepo=terra.
+# The key comes from Fedora's own signed distribution-gpg-keys package.
+[terra]
+name=Terra $releasever
+metalink=https://tetsudou.fyralabs.com/metalink?repo=terra$releasever&arch=$basearch
+type=rpm
+enabled=0
+gpgcheck=1
+gpgkey=file:///usr/share/distribution-gpg-keys/terra/RPM-GPG-KEY-terra$releasever
+includepkgs=luciole

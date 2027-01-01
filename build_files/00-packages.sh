@@ -47,6 +47,8 @@ curl -fsSLo /etc/yum.repos.d/brave-browser.repo \
   https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
 curl -fsSLo /etc/yum.repos.d/mullvad.repo \
   https://repository.mullvad.net/rpm/stable/mullvad.repo
+install -m 0644 /tmp/tctrix-config/dnf/terra.repo /etc/yum.repos.d/terra.repo
+test -s "/usr/share/distribution-gpg-keys/terra/RPM-GPG-KEY-terra$(rpm -E %fedora)"
 
 # fedora-bootc is a server image: iptables-services (firewalld does this job)
 # and an enabled sshd (disabled in 02-services.sh).
@@ -120,6 +122,16 @@ INSTALL_PKGS=(
   upower
   zram-generator
 
+  # Helpers for Luciole, the file manager, which comes from Terra further down:
+  # icons, encrypted archives, video, picture and PDF previews, Open in Terminal
+  7zip
+  adwaita-icon-theme
+  ffmpegthumbnailer
+  glycin-loaders
+  hicolor-icon-theme
+  poppler-utils
+  xdg-terminal-exec
+
   # Fonts
   adwaita-mono-fonts
   adwaita-sans-fonts
@@ -158,7 +170,6 @@ INSTALL_PKGS=(
   pcsc-tools
   podman-compose
   strace
-  thunar
   yubikey-manager
 )
 
@@ -175,6 +186,14 @@ rpm -q mesa-va-drivers-freeworld ffmpeg steam \
   mesa-vulkan-drivers.{x86_64,i686} \
   mangohud.{x86_64,i686}
 test -e /usr/lib64/libvulkan_radeon.so
+
+# Luciole: file manager, and the Open and Save windows for other apps. Fedora
+# doesn't have it yet. Anything it needs comes from Fedora, as the Terra repo is
+# limited to this one package. nixhm's niri-portals.conf picks it as file chooser.
+dnf5 install -y --setopt=install_weak_deps=False --enablerepo=terra luciole
+rpm -q luciole
+test -e /usr/share/xdg-desktop-portal/portals/luciole.portal
+test -e /usr/share/dbus-1/services/dev.noctalia.luciole.FileManager1.service
 
 # fedora-bootc only ships the C locales (glibc-minimal-langpack).
 locales="$(locale -a)"
